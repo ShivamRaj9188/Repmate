@@ -22,7 +22,8 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    // A failed sign-in is also a 401: let the form show it instead of reloading.
+    if (error.response?.status === 401 && !error.config.url.includes('/auth/')) {
       localStorage.removeItem('repmate_token')
       localStorage.removeItem('repmate_user')
       window.location.href = '/login'

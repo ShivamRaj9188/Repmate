@@ -1,5 +1,4 @@
 import { useRef, useEffect, useImperativeHandle, forwardRef, useState } from 'react'
-import { Camera, CameraOff } from 'lucide-react'
 
 const CameraFeed = forwardRef(function CameraFeed(
   { isActive, onReady, displayCanvasRef },
@@ -63,92 +62,13 @@ const CameraFeed = forwardRef(function CameraFeed(
   }
 
   return (
-    <div style={{ position: 'relative', width: '100%', aspectRatio: '4/3', borderRadius: '16px', overflow: 'hidden', background: '#0a0b0f' }}>
-      {/* Hidden canvas for frame extraction */}
-      <canvas ref={captureCanvasRef} style={{ display: 'none' }} />
-
-      {/* Local video — always visible when active so user sees themselves immediately */}
-      <video
-        ref={videoRef}
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          display: isActive ? 'block' : 'none',
-          transform: 'scaleX(-1)',
-        }}
-        playsInline
-        muted
-      />
-
-      {/* Display canvas — overlays AI-annotated frames on top of local video */}
-      <canvas
-        ref={displayCanvasRef}
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          display: isActive ? 'block' : 'none',
-          transform: 'scaleX(-1)',
-        }}
-      />
-
-      {/* Idle state */}
-      {!isActive && !cameraError && (
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '16px',
-            background: 'rgba(10,11,15,0.9)',
-          }}
-        >
-          <div
-            style={{
-              width: '72px',
-              height: '72px',
-              borderRadius: '50%',
-              background: 'rgba(124,58,237,0.1)',
-              border: '2px solid rgba(124,58,237,0.3)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Camera size={32} color="#7c3aed" />
-          </div>
-          <p style={{ color: '#6b7280', fontSize: '14px', margin: 0 }}>
-            Camera will start when you begin a session
-          </p>
-        </div>
-      )}
-
-      {/* Error state */}
-      {cameraError && (
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '12px',
-            background: 'rgba(10,11,15,0.95)',
-          }}
-        >
-          <CameraOff size={40} color="#ef4444" />
-          <p style={{ color: '#ef4444', fontSize: '14px', margin: 0 }}>{cameraError}</p>
-        </div>
-      )}
+    <div className="camera">
+      <canvas ref={captureCanvasRef} hidden />
+      <video ref={videoRef} hidden={!isActive} playsInline muted />
+      {/* The AI's annotated frames are drawn over the local video */}
+      <canvas ref={displayCanvasRef} hidden={!isActive} />
+      {!isActive && !cameraError && <p className="camera-note">Your camera turns on when you start.</p>}
+      {cameraError && <p className="camera-note" role="alert">{cameraError} Check the browser's camera setting, then start again.</p>}
     </div>
   )
 })

@@ -175,12 +175,6 @@ export const EXERCISES = [
   },
 ]
 
-export const DIFFICULTY_COLORS = {
-  Beginner: '#22c55e',
-  Intermediate: '#f59e0b',
-  Advanced: '#ef4444',
-}
-
 export const MUSCLE_GROUP_OPTIONS = [
   'All', 'Chest', 'Back', 'Shoulders', 'Arms', 'Core', 'Legs', 'Glutes',
 ]

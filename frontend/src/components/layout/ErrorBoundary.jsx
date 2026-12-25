@@ -1,5 +1,4 @@
 import { Component } from 'react'
-import { AlertTriangle, RotateCcw } from 'lucide-react'
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -18,66 +17,12 @@ export default class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div
-          style={{
-            minHeight: '100svh',
-            background: '#0a0b0f',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '24px',
-          }}
-        >
-          <div style={{ textAlign: 'center', maxWidth: '480px' }}>
-            <div
-              style={{
-                width: '80px',
-                height: '80px',
-                borderRadius: '50%',
-                background: 'rgba(239,68,68,0.1)',
-                border: '2px solid rgba(239,68,68,0.3)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 24px',
-              }}
-            >
-              <AlertTriangle size={36} color="#ef4444" />
-            </div>
-            <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#f3f4f6', margin: '0 0 12px' }}>
-              Something went wrong
-            </h1>
-            <p style={{ color: '#6b7280', fontSize: '15px', margin: '0 0 32px', lineHeight: 1.7 }}>
-              An unexpected error occurred. Try refreshing the page — if the problem persists, please contact support.
-            </p>
-            {this.state.error && (
-              <pre
-                style={{
-                  background: 'rgba(239,68,68,0.08)',
-                  border: '1px solid rgba(239,68,68,0.2)',
-                  borderRadius: '10px',
-                  padding: '14px',
-                  fontSize: '12px',
-                  color: '#ef4444',
-                  textAlign: 'left',
-                  overflow: 'auto',
-                  marginBottom: '28px',
-                  maxHeight: '120px',
-                }}
-              >
-                {this.state.error.message}
-              </pre>
-            )}
-            <button
-              className="btn-primary"
-              onClick={() => window.location.reload()}
-              style={{ justifyContent: 'center' }}
-            >
-              <RotateCcw size={15} />
-              Reload Page
-            </button>
-          </div>
-        </div>
+        <main className="main" style={{ margin: '0 auto', minHeight: '100svh', justifyContent: 'center', maxWidth: 720 }}>
+          <h1 className="title">Something went wrong.</h1>
+          <p className="lede">Reload the page to try again.</p>
+          {this.state.error && <pre className="notice" style={{ overflow: 'auto', margin: 0 }}>{this.state.error.message}</pre>}
+          <div><button type="button" className="btn" onClick={() => window.location.reload()}>Reload</button></div>
+        </main>
       )
     }
     return this.props.children

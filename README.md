@@ -8,6 +8,8 @@ RepMate is a fitness tracking app that gives real-time feedback on your form and
 
 ## Screenshots
 
+![RepMate home page with a squat figure and its tracked joints](docs/screenshots/landing.png)
+
 ### Dashboard
 ![RepMate dashboard with workout stats, streak and recent sessions](docs/screenshots/dashboard.png)
 
@@ -24,6 +26,9 @@ Pick an exercise and start a session. RepMate then counts your reps and checks y
 
 ### Exercise Library
 ![RepMate exercise library with video tutorials](docs/screenshots/videos.png)
+
+### On a phone
+<img src="docs/screenshots/phone.png" alt="RepMate dashboard on a phone" width="300" />
 
 ## Privacy Guarantee
 
@@ -58,7 +63,7 @@ Training robust fitness AI models usually requires thousands of hours of manuall
 - Over **5,000 algorithmic full-rep trajectories** generated individually per exercise.
 - Simulates perfect human form using smoothly bounded cosine curves.
 - Intentionally injects **realistic human errors** via constrained Gaussian noise (e.g., sagging spines in pushups, shallow depth/half-reps in squats, asymmetric elbow flaring in pull-ups).
-- **Validation:** Through random state cross-validation, the model achieves high categorical accuracy. The pipeline's reliance on relative joint angles and symmetry rather than absolute pixels allows it to handle varying human proportions gracefully.
+- **Validation:** 92-96% accuracy per exercise on held-out **synthetic** reps, with each rep kept entirely in either training or test (`ml_model_trainer.py`). It has not been measured on real video yet. The pipeline's reliance on relative joint angles and symmetry rather than absolute pixels allows it to handle varying human proportions gracefully.
 
 ---
 
@@ -68,7 +73,7 @@ Training robust fitness AI models usually requires thousands of hours of manuall
 - **Personalized Diet Generation:** Automatically constructs custom 7-day meal plans based on individual body metrics, goals, and dietary preferences.
 - **Curated Video Library:** Built-in access to high-quality workout tutorials and routines seamlessly integrated into the application dashboard.
 - **Multi-Exercise Support:** Currently supports Push-Ups, Squats, Bicep Curls, and Pull-Ups with dynamic logic mapping.
-- **Professional Aesthetics:** Modern React frontend featuring Framer Motion micro-animations and a sleek dark theme prioritizing Lucide precision iconography.
+- **Dark, Minimal Interface:** Black background, one accent color and large type, with a sidebar on desktop and a tab bar on phones.
 - **Gamified Consistency:** Built-in workout history, tracking metrics, and a dynamic milestone streak system to encourage daily activity.
 
 ---
@@ -77,8 +82,7 @@ Training robust fitness AI models usually requires thousands of hours of manuall
 
 ### Frontend Architecture
 - **React 19 & Vite**: Ultra-fast component rendering and unbundled development environment.
-- **Framer Motion**: Smooth, declarative UI transitions and layout animations.
-- **Lucide React**: Clean, lightweight, professional symbols replacing native emojis.
+- **Tailwind CSS 4**: Utility classes on top of a small shared stylesheet, with no UI or animation library.
 
 ### Backend Services
 - **Spring Boot 3.4**: High-performance, secure REST API development framework.
