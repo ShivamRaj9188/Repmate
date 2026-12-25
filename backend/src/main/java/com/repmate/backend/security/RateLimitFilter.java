@@ -59,7 +59,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
                                     @NonNull FilterChain filterChain)
             throws ServletException, IOException {
 
-        String ip  = getClientIp(request);
+        // Not X-Forwarded-For: a client can send a new fake one each time and never hit the limit.
+        // Behind a proxy, set server.forward-headers-strategy=native so this is the real client.
+        String ip  = request.getRemoteAddr();
         String uri = request.getRequestURI();
         String method = request.getMethod();
 
@@ -105,23 +107,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
-
-    /**
-     * Extracts the real client IP, respecting common reverse-proxy headers.
-     * Falls back to getRemoteAddr() when no proxy header is present.
-     */
-    private String getClientIp(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) {
-            // X-Forwarded-For can be a comma-separated list; take the first
-            return xff.split(",")[0].trim();
-        }
-        String realIp = request.getHeader("X-Real-IP");
-        if (realIp != null && !realIp.isBlank()) {
-            return realIp.trim();
-        }
-        return request.getRemoteAddr();
-    }
 
     /** Writes a structured JSON 429 response with a Retry-After header. */
     private void sendTooManyRequests(HttpServletResponse response) throws IOException {

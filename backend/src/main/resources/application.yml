@@ -6,10 +6,6 @@ spring:
   jpa:
     hibernate:
       ddl-auto: ${DB_DDL_AUTO:update} # Parameterized for production usage
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
 
 # Security / JWT Keys
 app:

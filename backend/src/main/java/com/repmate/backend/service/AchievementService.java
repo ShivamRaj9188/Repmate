@@ -20,8 +20,4 @@ public class AchievementService {
     public List<Achievement> getAchievementsByUserId(Long userId) {
         return achievementRepository.findByUserId(userId);
     }
-
-    public Achievement saveAchievement(Achievement achievement) {
-        return achievementRepository.save(achievement);
-    }
 }

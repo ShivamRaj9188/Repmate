@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,7 +21,7 @@ public class WorkoutSessionService {
     }
 
     public List<WorkoutSession> getSessionsByUserId(Long userId) {
-        return sessionRepository.findByUserId(userId);
+        return sessionRepository.findByUserIdOrderByStartTimeDesc(userId);
     }
 
     public Optional<WorkoutSession> getSessionById(Long id) {
@@ -39,7 +40,8 @@ public class WorkoutSessionService {
         WorkoutSession session = sessionRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Session not found: " + id));
         session.setStatus("COMPLETED");
-        session.setEndTime(LocalDateTime.now());
+        // The client sends startTime in UTC
+        session.setEndTime(LocalDateTime.now(ZoneOffset.UTC));
         return sessionRepository.save(session);
     }
 }

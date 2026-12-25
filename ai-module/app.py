@@ -1,9 +1,8 @@
+import asyncio
 import os
 import json
 import time
-import ssl
 import uvicorn
-ssl._create_default_https_context = ssl._create_unverified_context
 from collections import Counter, defaultdict
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -34,12 +33,15 @@ def _is_rate_limited(ip: str, limit: int, window_secs: int = 60) -> bool:
     return False
 
 
-
-ALLOWED_ORIGIN = os.getenv("ALLOWED_ORIGIN", "http://localhost:5173")
+# Comma-separated, same format as the backend
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGIN", "http://localhost:5173,http://localhost:3000").split(",")
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[ALLOWED_ORIGIN],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -56,9 +58,9 @@ JOINT_CONNECTION_MAP = {
 }
 
 STATUS_COLOR = {
-    "GOOD": (34, 197, 94),   # green
-    "WARN": (245, 158, 11),  # amber
-    "BAD":  (239, 68, 68),   # red
+    "GOOD": (245, 245, 247),  # white
+    "WARN": (255, 214, 10),   # yellow
+    "BAD":  (255, 81, 71),    # red
 }
 
 
@@ -66,7 +68,7 @@ def build_connection_colors(feedbacks: list) -> dict:
     """Map skeleton connection pairs to their joint status color."""
     colors = {}
     for fb in feedbacks:
-        color = STATUS_COLOR.get(fb.status, (34, 197, 94))
+        color = STATUS_COLOR.get(fb.status, STATUS_COLOR["GOOD"])
         for pair in JOINT_CONNECTION_MAP.get(fb.joint, []):
             colors[pair] = color
     return colors
@@ -76,7 +78,7 @@ def build_connection_colors(feedbacks: list) -> dict:
 def health_check(request: Request):
     # SECURITY: Rate limit health checks to prevent info-gathering probes
     ip = request.client.host if request.client else "unknown"
-    if _is_rate_limited(ip, limit=30, window_secs=60):
+    if _is_rate_limited(f"http:{ip}", limit=30, window_secs=60):
         raise HTTPException(status_code=429, detail="Rate limit exceeded. Please wait before retrying.")
     return {"status": "AI Module Online", "version": "2.0.0"}
 
@@ -92,10 +94,15 @@ async def websocket_workout(websocket: WebSocket):
     2. All subsequent messages are raw base64 image frames.
     3. Server responds with extended JSON including form_feedback and form_score.
     """
+    # SECURITY: CORS does not cover WebSockets, so check the page's origin here
+    if websocket.headers.get("origin") not in ALLOWED_ORIGINS:
+        await websocket.close(code=1008, reason="Origin not allowed")
+        return
+
     # SECURITY: Rate limit before accepting the WebSocket upgrade
     # 10 connections per minute per IP prevents WebSocket flood attacks
     ip = websocket.client.host if websocket.client else "unknown"
-    if _is_rate_limited(ip, limit=10, window_secs=60):
+    if _is_rate_limited(f"ws:{ip}", limit=10, window_secs=60):
         # 1008 = Policy Violation — the correct WS close code for rate limiting (RFC 6455)
         await websocket.close(code=1008, reason="Rate limit exceeded")
         return
@@ -115,8 +122,14 @@ async def websocket_workout(websocket: WebSocket):
             # ── Handshake ──────────────────────────────────────────────────
             try:
                 parsed = json.loads(data)
+                if not isinstance(parsed, dict):
+                    continue
                 if parsed.get("type") == "init":
-                    exercise_type = parsed.get("exercise", "PUSHUP").upper()
+                    requested = str(parsed.get("exercise", "PUSHUP")).upper()
+                    if requested not in RepCounter.EXERCISE_THRESHOLDS:
+                        await websocket.send_json({"type": "error", "message": "Unsupported exercise"})
+                        continue
+                    exercise_type = requested
                     rep_counter = RepCounter(exercise_type)
                     form_analyzer.reset()
                     mistake_counter.clear()
@@ -161,7 +174,10 @@ async def websocket_workout(websocket: WebSocket):
                 continue
 
             # Run pose detection (throttled to 15fps internally)
-            analysis = detector.analyze_frame(img, draw=False, max_fps=15, confidence_threshold=0.4)
+            # In a thread, so one user's frame does not hold up everyone else's connection
+            analysis = await asyncio.to_thread(
+                detector.analyze_frame, img, draw=False, max_fps=15, confidence_threshold=0.4
+            )
             landmarks = analysis.landmarks
 
             # Defaults
@@ -249,6 +265,8 @@ async def websocket_workout(websocket: WebSocket):
 
     except WebSocketDisconnect:
         print(f"[AI] Client disconnected (exercise: {exercise_type})")
+    finally:
+        detector.pose.close()
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)

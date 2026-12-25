@@ -1,9 +1,6 @@
 from dataclasses import dataclass
 import cv2
 import mediapipe as mp
-import ssl
-
-ssl._create_default_https_context = ssl._create_unverified_context
 
 
 @dataclass
@@ -91,9 +88,9 @@ class PoseDetector:
         self.last_processed_at = now
         return analysis
 
-    def draw_landmarks(self, img, landmarks, connection_colors=None, point_color=(124, 58, 237)):
+    def draw_landmarks(self, img, landmarks, connection_colors=None, point_color=(245, 245, 247)):
         h, w, _ = img.shape
-        default_line_color = (34, 197, 94)
+        default_line_color = (245, 245, 247)
 
         for start_idx, end_idx in self.pose_connections:
             start = landmarks.get(start_idx)

@@ -2,7 +2,7 @@ import os
 import numpy as np
 import joblib
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.model_selection import GroupKFold, GroupShuffleSplit, cross_val_score
 from sklearn.metrics import classification_report, confusion_matrix
 
 NUM_SAMPLES = 5000
@@ -138,6 +138,7 @@ def extract_features(window_frames):
 def generate_dataset(exercise):
     X = []
     y = []
+    reps = []
     
     print(f"Generating data for {exercise}...")
     
@@ -163,22 +164,25 @@ def generate_dataset(exercise):
                 
             X.append(feats)
             y.append(label)
+            reps.append(i)
             
-    return np.array(X), np.array(y)
+    return np.array(X), np.array(y), np.array(reps)
 
 def train_and_evaluate():
     models = {}
     exercises = ["PUSHUP", "SQUAT", "CURL", "PULLUP"]
     
     for ex in exercises:
-        X, y = generate_dataset(ex)
-        
-        X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+        X, y, reps = generate_dataset(ex)
+
+        # Windows of one rep are nearly identical, so keep each rep wholly in train or in test
+        train, test = next(GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42).split(X, y, reps))
+        X_train, X_test, y_train, y_test = X[train], X[test], y[train], y[test]
         
         print(f"\n--- {ex} ---")
         rf = RandomForestClassifier(n_estimators=50, max_depth=10, random_state=42, n_jobs=-1)
         
-        scores = cross_val_score(rf, X_train, y_train, cv=3)
+        scores = cross_val_score(rf, X_train, y_train, groups=reps[train], cv=GroupKFold(3))
         print(f"CV Accuracy: {scores.mean():.4f} (+/- {scores.std():.4f})")
         
         rf.fit(X_train, y_train)

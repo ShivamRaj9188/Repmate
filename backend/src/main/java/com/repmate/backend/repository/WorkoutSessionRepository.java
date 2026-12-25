@@ -10,7 +10,7 @@ import java.util.List;
 
 @Repository
 public interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, Long> {
-    List<WorkoutSession> findByUserId(Long userId);
+    List<WorkoutSession> findByUserIdOrderByStartTimeDesc(Long userId);
 
     /**
      * Returns distinct dates on which the user completed a workout session.

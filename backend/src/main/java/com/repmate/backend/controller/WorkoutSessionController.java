@@ -1,5 +1,6 @@
 package com.repmate.backend.controller;
 
+import com.repmate.backend.model.User;
 import com.repmate.backend.model.WorkoutSession;
 import com.repmate.backend.security.UserDetailsImpl;
 import com.repmate.backend.service.StreakService;
@@ -66,9 +67,16 @@ public class WorkoutSessionController {
 
     /**
      * POST /api/sessions — creates a new workout session.
+     * The owner, id and status are set here: a client must not overwrite or create someone else's session.
      */
     @PostMapping
-    public ResponseEntity<WorkoutSession> createSession(@Valid @RequestBody WorkoutSession session) {
+    public ResponseEntity<WorkoutSession> createSession(@Valid @RequestBody WorkoutSession session,
+                                                        Authentication authentication) {
+        UserDetailsImpl principal = (UserDetailsImpl) authentication.getPrincipal();
+        session.setId(null);
+        session.setUser(User.builder().id(principal.getId()).build());
+        session.setStatus("IN_PROGRESS");
+        session.setEndTime(null);
         return ResponseEntity.ok(sessionService.saveSession(session));
     }
 
